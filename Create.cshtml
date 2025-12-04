@@ -1,0 +1,138 @@
+﻿@model Registration.Models.RegistrationModel
+@{
+    ViewBag.Title = "Register";
+}
+
+<h2>Registration Form</h2>
+<hr />
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+
+        $("input[name='States']").change(function () {
+            var selectedStates = [];
+
+            $("input[name='States']:checked").each(function () {
+                selectedStates.push($(this).val());
+            });
+
+            $.ajax({
+                url: '@Url.Action("GetCities")',
+                type: "POST",
+                data: { states: selectedStates },
+                traditional: true, // important for array binding
+                success: function (data) {
+                    $("#cityDropdown").empty();
+                    $("#cityDropdown").append($("<option>").val("").text("Select City"));
+
+                    $.each(data, function (i, city) {
+                        $("#cityDropdown").append($("<option>").val(city).text(city));
+                    });
+                }
+            });
+
+        });
+    });
+</script>
+
+
+@using (Html.BeginForm("Create", "Registration", FormMethod.Post))
+{
+    <div>
+        <label>Name</label>
+        @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+        @Html.ValidationMessageFor(m => m.Name)
+    </div>
+
+    <div>
+        <label>Mobile Number</label>
+        @Html.TextBoxFor(m => m.Mobile, new { @class = "form-control", maxlength = "10" })
+        @Html.ValidationMessageFor(m => m.Mobile)
+    </div>
+
+    <div>
+        <label>Email ID</label>
+        @Html.TextBoxFor(m => m.Email, new { @class = "form-control" })
+        @Html.ValidationMessageFor(m => m.Email)
+    </div>
+
+    <div>
+        <label>Gender</label><br />
+        @Html.RadioButtonFor(m => m.Gender, "Male") Male
+        @Html.RadioButtonFor(m => m.Gender, "Female") Female
+        <br />
+        @Html.ValidationMessageFor(m => m.Gender)
+    </div>
+
+    <div>
+        <label>States (Select Multiple)</label><br />
+        <input type="checkbox" name="States" value="TS" /> Telangana
+        <input type="checkbox" name="States" value="AP" /> Andhra Pradesh
+        <input type="checkbox" name="States" value="MP" /> Madhya Pradesh
+        <input type="checkbox" name="States" value="MH" /> Maharashtra
+    </div>
+
+    <div>
+        <label>City</label>
+        @Html.DropDownListFor(m => m.City,
+            new SelectList(new List<string>()),
+            "Select City",
+            new { @class = "form-control", id = "cityDropdown" })
+    </div>
+
+    <div>
+        <label>Age</label>
+        @Html.TextBoxFor(m => m.Age, new { @class = "form-control" })
+        @Html.ValidationMessageFor(m => m.Age)
+    </div>
+    <div>
+        <label>OTP</label>
+        @Html.TextBoxFor(m => m.OTP, new { @class = "form-control" })
+        <small>Enter OTP: <b>4109</b></small>
+        @Html.ValidationMessageFor(m => m.OTP)
+    </div>
+
+    <br />
+
+    <button type="submit" class="btn btn-success">Save</button>
+
+    <button type="button" class="btn btn-warning" onclick="clearForm()">Clear</button>
+
+    <script>
+        function clearForm() {
+            if (confirm('Are you sure you want to clear the form?')) {
+                document.querySelector("form").reset();
+            }
+        }
+
+        // City auto-load based on selected states
+        const cities = {
+            TS: ["Hyderabad", "Warangal"],
+            AP: ["Vijayawada", "Guntur"],
+            MP: ["Indore", "Bhopal"],
+            MH: ["Mumbai", "Pune"]
+        };
+
+        document.querySelectorAll("input[name='States']").forEach(cb => {
+            cb.addEventListener("change", function () {
+                let selected = [];
+
+                document.querySelectorAll("input[name='States']:checked")
+                    .forEach(x => selected.push(x.value));
+
+                let cityDropdown = document.getElementById("cityDropdown");
+                cityDropdown.innerHTML = "<option>Select City</option>";
+
+                selected.forEach(state => {
+                    cities[state].forEach(city => {
+                        let opt = document.createElement("option");
+                        opt.value = city;
+                        opt.textContent = city;
+                        cityDropdown.appendChild(opt);
+                    });
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,64 @@
+﻿@model List<Registration.Models.RegistrationModel>
+
+<h2>Registration List</h2>
+<hr />
+
+@if (TempData["Success"] != null)
+{
+    <script>
+        alert("@TempData["Success"]");
+    </script>
+}
+
+<a href="/Registration/Create" class="btn btn-primary">Add New</a>
+
+<br />
+<br />
+
+<table class="table table-bordered">
+    <tr>
+        <th>Name</th>
+        <th>Mobile</th>
+        <th>Email</th>
+        <th>Gender</th>
+        <th>States</th>
+        <th>Age</th>
+        <th>City</th>
+        <th>OTP</th>
+        <th>Action</th>
+    </tr>
+
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Name</td>
+            <td>@item.Mobile</td>
+            <td>@item.Email</td>
+            <td>@item.Gender</td>
+            <td>@string.Join(", ", item.States)</td>
+            <td>@item.Age</td>
+            <td>@item.City</td>
+            <td>@item.OTP</td>
+            <td>
+                <button onclick="openEdit(@item.Id)" class="btn btn-info btn-sm">Edit</button>
+                <a href="/Registration/Delete/@item.Id" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Are you sure to delete this record?');">
+                    Delete
+                </a>
+            </td>
+        </tr>
+    }
+</table>
+
+<!-- Edit Popup Modal -->
+<div id="editPopupContainer"></div>
+
+<script>
+    function openEdit(id) {
+        $.get("/Registration/Edit/" + id, function (response) {
+            $("#editPopupContainer").html(response);
+            $("#editPopup").modal("show");
+        });
+    }
+</script>
+

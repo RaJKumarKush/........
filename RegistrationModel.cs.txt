@@ -1,0 +1,53 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Web;
+
+namespace Registration.Models
+{
+	public class RegistrationModel
+	{
+        public int Id { get; set; }
+
+        // NAME VALIDATION
+        [Required(ErrorMessage = "Name is required")]
+        public string Name { get; set; }
+
+        // MOBILE VALIDATION: must be 10 digits starting with 6
+        [Required(ErrorMessage = "Mobile number is required")]
+        [RegularExpression(@"^[6][0-9]{9}$", ErrorMessage = "Mobile must be 10 digits and start with 6")]
+        public string Mobile { get; set; }
+
+        // EMAIL VALIDATION
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address")]
+        public string Email { get; set; }
+
+        // GENDER REQUIRED
+        [Required(ErrorMessage = "Gender is required")]
+        public string Gender { get; set; }
+
+        // MULTIPLE STATES CHECKBOX
+        [Required(ErrorMessage = "Select at least one state")]
+        //public string States { get; set; }
+
+        // For binding in list
+        public List<string> States { get; set; }
+
+
+        // AGE VALIDATION MUST BE > 20
+        [Required(ErrorMessage = "Age is required")]
+        [Range(21, 100, ErrorMessage = "Age must be greater than 20")]
+        public int Age { get; set; }
+
+        // CITY DROP DOWN
+        [Required(ErrorMessage = "City is required")]
+        public string City { get; set; }
+
+        // OTP MUST BE 4109
+        [Required(ErrorMessage = "OTP is required")]
+        [RegularExpression(@"^(4109)$", ErrorMessage = "OTP must be 4109")]
+        public string OTP { get; set; }
+    }
+}

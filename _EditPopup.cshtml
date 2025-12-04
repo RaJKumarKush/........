@@ -1,0 +1,76 @@
+﻿@model Registration.Models.RegistrationModel
+
+<div class="modal fade" id="editPopup">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header bg-info">
+                <h4>Edit Registration</h4>
+                <button class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            @using (Html.BeginForm("Update", "Registration", FormMethod.Post))
+            {
+                @Html.HiddenFor(m => m.Id)
+
+                <div class="modal-body">
+
+                    <div>
+                        <label>Name</label>
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control" })
+                    </div>
+
+                    <div>
+                        <label>Mobile</label>
+                        @Html.TextBoxFor(m => m.Mobile, new { @class = "form-control" })
+                    </div>
+
+                    <div>
+                        <label>Email</label>
+                        @Html.TextBoxFor(m => m.Email, new { @class = "form-control" })
+                    </div>
+
+                    <div>
+                        <label>Gender</label><br />
+                        @Html.RadioButtonFor(m => m.Gender, "Male") Male
+                        @Html.RadioButtonFor(m => m.Gender, "Female") Female
+                    </div>
+
+                    <div>
+                        <label >Age</label>
+                        @Html.TextBoxFor(m => m.Age, new { @class = "form-control" })
+                    </div>
+
+                    <div>
+                        <label>City</label>
+                        @Html.TextBoxFor(m => m.City, new { @class = "form-control" })
+                    </div>
+
+                    <div>
+                        <label>OTP</label>
+                        @Html.TextBoxFor(m => m.OTP, new { @class = "form-control" })
+                    </div>
+
+                </div>
+                <div>
+                    <label>States</label><br />
+                    @foreach (var state in new List<string> { "TS", "AP", "MP", "MH" })
+                    {
+                        <label>
+                            <input type="checkbox" name="States" value="@state"
+                                   @(Model.States != null && Model.States.Contains(state) ? "checked" : "") />
+                            @state
+                        </label>
+                    }
+                </div>
+
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Close</button>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

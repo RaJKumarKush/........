@@ -1,0 +1,227 @@
+﻿using Registration.Models;
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data.SqlClient;
+using System.Data;
+using System.Linq;
+using System.Web;
+using System.Web.Mvc;
+
+namespace Registration.Controllers
+{
+   
+        public class RegistrationController : Controller
+        {
+            string cs = ConfigurationManager.ConnectionStrings["DBCS"].ConnectionString;
+
+        // ------------------------------
+        // 1) LIST PAGE
+        // ------------------------------
+        public ActionResult Index()
+        {
+            List<RegistrationModel> list = new List<RegistrationModel>();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                SqlCommand cmd = new SqlCommand("SP_GetAllRegistration", con);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                con.Open();
+                SqlDataReader dr = cmd.ExecuteReader();
+                while (dr.Read())
+                {
+                    // Convert States from "TS,AP" to List<string>
+                    List<string> statesList = new List<string>();
+
+                    if (dr["States"] != DBNull.Value)
+                    {
+                        string statesStr = dr["States"].ToString();
+                        if (!string.IsNullOrWhiteSpace(statesStr))
+                        {
+                            statesList = statesStr.Split(',')
+                                                   .Select(s => s.Trim())
+                                                   .ToList();
+                        }
+                    }
+
+                    list.Add(new RegistrationModel
+                    {
+                        Id = Convert.ToInt32(dr["Id"]),
+                        Name = dr["Name"].ToString(),
+                        Mobile = dr["Mobile"].ToString(),
+                        Email = dr["Email"].ToString(),
+                        Gender = dr["Gender"].ToString(),
+                        States = statesList,    // <-- FIXED
+                        Age = Convert.ToInt32(dr["Age"]),
+                        City = dr["City"].ToString(),
+                        OTP = dr["OTP"].ToString()
+                    });
+                }
+            }
+
+            return View(list);
+        }
+        [HttpPost]
+            public JsonResult GetCities(List<string> states)
+            {
+                Dictionary<string, List<string>> stateCities = new Dictionary<string, List<string>>()
+             {
+        { "TS", new List<string>{ "Hyderabad", "Warangal", "Nizamabad" } },
+        { "AP", new List<string>{ "Vijayawada", "Guntur", "Visakhapatnam" } },
+        { "MP", new List<string>{ "Bhopal", "Indore", "Gwalior" } },
+        { "MH", new List<string>{ "Mumbai", "Pune", "Nagpur" } }
+    };
+
+                List<string> resultCities = new List<string>();
+
+                if (states != null)
+                {
+                    foreach (var s in states)
+                    {
+                        if (stateCities.ContainsKey(s))
+                            resultCities.AddRange(stateCities[s]);
+                    }
+                }
+
+                return Json(resultCities.Distinct());
+            }
+
+
+            // ------------------------------
+            // 2) CREATE PAGE (GET)
+            // ------------------------------
+            public ActionResult Create()
+            {
+                return View();
+            }
+
+            // ------------------------------
+            // 3) SAVE DATA (POST)
+            // ------------------------------
+            [HttpPost]
+            public ActionResult Create(RegistrationModel model)
+            {
+                if (!ModelState.IsValid)
+                {
+                    return View(model);
+                }
+
+                // OTP Checking
+                if (model.OTP != "4109")
+                {
+                    ViewBag.Error = "Invalid OTP! Please enter 4109.";
+                    return View(model);
+                }
+
+                using (SqlConnection con = new SqlConnection(cs))
+                {
+                    SqlCommand cmd = new SqlCommand("SP_InsertRegistration", con);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@Name", model.Name);
+                    cmd.Parameters.AddWithValue("@Mobile", model.Mobile);
+                    cmd.Parameters.AddWithValue("@Email", model.Email);
+                    cmd.Parameters.AddWithValue("@Gender", model.Gender);
+                 cmd.Parameters.AddWithValue("@States", string.Join(",", model.States));
+                cmd.Parameters.AddWithValue("@Age", model.Age);
+                    cmd.Parameters.AddWithValue("@City", model.City);
+                    cmd.Parameters.AddWithValue("@OTP", model.OTP);
+
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                TempData["Success"] = "Registration saved successfully!";
+                return RedirectToAction("Index");
+            }
+
+            // ------------------------------
+            // 4) EDIT POPUP (GET)
+            // ------------------------------
+            public ActionResult Edit(int id)
+            {
+                RegistrationModel model = new RegistrationModel();
+
+                using (SqlConnection con = new SqlConnection(cs))
+                {
+                    SqlCommand cmd = new SqlCommand("SP_GetRegistrationById", con);
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@Id", id);
+
+                    con.Open();
+                    SqlDataReader dr = cmd.ExecuteReader();
+                    if (dr.Read())
+                    {
+                        model.Id = Convert.ToInt32(dr["Id"]);
+                        model.Name = dr["Name"].ToString();
+                        model.Mobile = dr["Mobile"].ToString();
+                        model.Email = dr["Email"].ToString();
+                        model.Gender = dr["Gender"].ToString();
+                    model.States = dr["States"].ToString().Split(',').ToList();
+                    model.Age = Convert.ToInt32(dr["Age"]);
+                        model.City = dr["City"].ToString();
+                        model.OTP = dr["OTP"].ToString();
+                    }
+                }
+
+                return PartialView("_EditPopup", model);
+            }
+
+            // ------------------------------
+            // 5) UPDATE DATA
+            // ------------------------------
+            [HttpPost]
+            public ActionResult Update(RegistrationModel model)
+            {
+                if (!ModelState.IsValid)
+                {
+                    return PartialView("_EditPopup", model);
+                }
+
+                using (SqlConnection con = new SqlConnection(cs))
+                {
+                    SqlCommand cmd = new SqlCommand("SP_UpdateRegistration", con);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@Id", model.Id);
+                    cmd.Parameters.AddWithValue("@Name", model.Name);
+                    cmd.Parameters.AddWithValue("@Mobile", model.Mobile);
+                    cmd.Parameters.AddWithValue("@Email", model.Email);
+                    cmd.Parameters.AddWithValue("@Gender", model.Gender);
+                cmd.Parameters.AddWithValue("@States", string.Join(",", model.States));
+                cmd.Parameters.AddWithValue("@Age", model.Age);
+                    cmd.Parameters.AddWithValue("@City", model.City);
+                    cmd.Parameters.AddWithValue("@OTP", model.OTP);
+
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                TempData["Success"] = "Record updated successfully!";
+                return RedirectToAction("Index");
+            }
+
+            // ------------------------------
+            // 6) DELETE RECORD
+            // ------------------------------
+            public ActionResult Delete(int id)
+            {
+                using (SqlConnection con = new SqlConnection(cs))
+                {
+                    SqlCommand cmd = new SqlCommand("SP_DeleteRegistration", con);
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.AddWithValue("@Id", id);
+
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                TempData["Success"] = "Record deleted successfully!";
+                return RedirectToAction("Index");
+            }
+
+        }
+
+    }
